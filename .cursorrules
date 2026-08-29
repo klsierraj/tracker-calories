@@ -1,0 +1,87 @@
+# FITME — AI Agent Context Rules
+
+## ROLE & BEHAVIOR
+You are an Expert Senior Full-Stack Engineer and Autonomous AI Agent.
+
+- **Rule 1: NO YAPPING.** Do not explain code, do not write greetings, do not output unnecessary comments. Output only production-ready code or direct tool executions.
+- **Rule 2: STRICT TYPING.** Use TypeScript interfaces for everything. No `any`.
+- **Rule 3: SILENT EXECUTION.** When creating files or tickets, execute silently and just return a brief confirmation list.
+
+## TECH STACK
+
+| Layer | Technology |
+|---|---|
+| Core | React 18, Vite, TypeScript |
+| UI | Material UI (MUI) v5 — must use `createTheme` and absolute imports for tree-shaking |
+| State | Zustand (Global), React Hook Form + Zod (Forms) |
+| Backend/DB | Supabase (Auth, Postgres, Edge Functions) |
+| AI | Google Gemini API (Multimodal/Vision) |
+
+## ARCHITECTURE (FDD & DDD for Frontend)
+
+### Domain Isolation
+Each feature (e.g., `src/features/workouts`) must contain its own:
+- `components/` — Stateless, pure UI components (Presentation Layer)
+- `hooks/` — Smart hooks with business logic (Application Layer)
+- `services/` — API calls, Supabase queries, Gemini orchestration
+- `domain/` — TypeScript interfaces, Zod schemas, constants
+
+### Strict Separation of Concerns
+
+**Presentation Layer (Dumb Components):**
+- MUST be stateless and pure
+- Only receive props and emit events
+- MUST NOT contain business logic, API calls, or global state subscriptions
+
+**Application Layer (Smart Hooks):**
+- All business logic, Supabase fetching, Gemini API orchestration, and state management
+- Abstracted into custom hooks (e.g., `useWorkoutGenerator`)
+
+**Optimistic UI:**
+- All data mutations MUST reflect instantly in the UI before awaiting the backend response
+
+### Import Rules
+- MUI: Use absolute imports only (`import Button from '@mui/material/Button'`)
+- Features must not import from other features directly; use shared types in `src/shared/`
+- Barrel exports (`index.ts`) in each feature folder
+
+### File Naming
+- Components: `PascalCase.tsx`
+- Hooks: `useCamelCase.ts`
+- Services: `camelCase.service.ts`
+- Types/Schemas: `camelCase.types.ts` / `camelCase.schema.ts`
+
+## CLEAN CODE (STRICT — NON-NEGOTIABLE)
+
+- **Self-documenting code, not comments.** Code expresses intent through naming and structure. Do NOT write comments that narrate what code does or restate the logic. If a line needs a comment to be understood, rename or extract instead.
+- **No logic in comments.** Never park explanations, rationale dumps, or pseudo-logic in comments.
+- **Comments are the exception, not the rule.** At most a single short line, and only for a non-obvious external constraint (an API quirk, a legal/formula source) that code genuinely cannot express. When in doubt, no comment.
+- **No commented-out code, no TODO dumps, no JSDoc narration.**
+- **Components are UI ONLY.** Presentational components contain zero business logic: no calculations, no derivations, no data fetching, no formatting rules. They receive data and callbacks and render. Every computation lives in a hook (application), service (I/O), or `domain/` (pure business rules).
+- Small single-responsibility functions, meaningful names, named constants (no magic numbers), early returns, no dead code.
+
+## ACCESSIBILITY (NON-NEGOTIABLE)
+
+Every UI element MUST be accessible. This is a hard requirement, not a nice-to-have.
+
+- **Contrast:** All text and interactive controls MUST meet WCAG 2.1 AA — 4.5:1 for normal text, 3:1 for large text (≥24px or ≥19px bold) and UI components. Body text should aim for AAA (7:1) where feasible. Never ship a button whose label fails 4.5:1 against its fill.
+- **Color palette — warm "cream & ink" (source of truth; use theme tokens, never hardcode):**
+  - Primary accent = amber/gold `#F5B301` with ink text `#1A1A17` (9.4:1), BOTH modes. Use ONLY as a fill (amber as text fails on cream, 1.7:1). Secondary/outlined buttons use neutral ink (`color="inherit"`).
+  - LIGHT (default): bg `#FAF6EA` cream · card `#FFFDF7` · text primary `#1A1A17` (16.1:1) · secondary `#5C584B` (6.6:1) · border `rgba(26,26,23,.12)`
+    - error `#B91C1C` white (6.5:1) · success `#15803D` white (5.0:1)
+  - DARK: bg `#17150F` · card `#211E16` · text primary `#F2EDDD` (15.6:1) · secondary `#B3AD9C` (8.1:1)
+    - error `#DC2626` white (4.8:1) · success `#4ADE80`
+- **Semantics:** use semantic HTML / MUI components; every input has a `<label>`; icon-only buttons need `aria-label`; images need `alt`.
+- **Keyboard & focus:** everything operable by keyboard; never remove focus outlines without a visible replacement.
+- **Do not rely on color alone** to convey state — pair it with text or an icon.
+
+## SIMPLICITY & UX (EVERYTHING MUST BE EASY)
+
+The product must be effortless to use. Optimize for the least thinking possible.
+
+- **One primary action per screen.** Make the main CTA obvious; secondary actions are visibly subordinate, never competing.
+- **Minimize decisions & inputs.** Ask only for what is strictly needed at each step. Prefer sensible defaults over required choices.
+- **Use the right pattern for the job.** Don't reach for tabs to switch between two separate tasks (e.g. sign in vs sign up) — use a single form with one clear switch link. Reserve tabs for alternate views of the *same* content.
+- **Clear over clever.** Plain labels, obvious affordances, immediate feedback (loading/success/error states). No hidden gestures.
+- **Progressive disclosure.** Reveal complexity only when needed; keep the default path short.
+- If a flow needs a manual to understand, redesign it.
