@@ -1,9 +1,11 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { useAuthStore } from '@/features/auth';
 import { mealAnalyzerService } from '../services/mealAnalyzer.service';
 import { mealService } from '../services/meal.service';
+import { foodService } from '../services/food.service';
 import { useMealsStore } from './useMeals';
 import type { MealAnalysis } from '../domain/meal.schema';
+import type { Food, Meal } from '@/shared/types/database.types';
 
 export type CaptureStatus = 'idle' | 'analyzing' | 'ready' | 'saving' | 'error';
 
@@ -16,7 +18,7 @@ async function fileToBase64(file: File): Promise<string> {
   return btoa(binary);
 }
 
-export function useMealCapture(onSaved: () => void) {
+export function useMealCapture(mealType: Meal['meal_type'], onSaved: () => void) {
   const userId = useAuthStore((s) => s.user?.id);
   const addMeal = useMealsStore((s) => s.addMeal);
 
@@ -24,8 +26,30 @@ export function useMealCapture(onSaved: () => void) {
   const [preview, setPreview] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<MealAnalysis | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [recents, setRecents] = useState<Food[]>([]);
 
-  const analyze = async (file: File) => {
+  useEffect(() => {
+    if (!userId) return;
+    foodService
+      .listRecents(userId, 'ai_vision')
+      .then(setRecents)
+      .catch(() => setRecents([]));
+  }, [userId]);
+
+  const selectRecent = (food: Food) => {
+    setError(null);
+    setPreview(null);
+    setAnalysis({
+      calories: Number(food.calories) || 0,
+      protein: Number(food.protein) || 0,
+      carbs: Number(food.carbs) || 0,
+      fat: Number(food.fat) || 0,
+      items: [food.name], // Fallback items to the food name
+    });
+    setStatus('ready');
+  };
+
+  const analyze = async (file: File, context?: string) => {
     setError(null);
     setStatus('analyzing');
     setPreview(URL.createObjectURL(file));
@@ -34,6 +58,7 @@ export function useMealCapture(onSaved: () => void) {
       const result = await mealAnalyzerService.analyze({
         imageBase64,
         mimeType: file.type || 'image/jpeg',
+        context,
       });
       setAnalysis(result);
       setStatus('ready');
@@ -47,8 +72,9 @@ export function useMealCapture(onSaved: () => void) {
     if (!userId || !analysis) return;
     setStatus('saving');
     try {
-      const meal = await mealService.create(userId, analysis);
+      const meal = await mealService.create(userId, analysis, mealType);
       addMeal(meal);
+      void foodService.cacheAI(userId, analysis).catch(() => undefined);
       onSaved();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save the meal');
@@ -63,5 +89,5 @@ export function useMealCapture(onSaved: () => void) {
     setError(null);
   }, []);
 
-  return { status, preview, analysis, error, analyze, save, reset };
+  return { status, preview, analysis, error, recents, analyze, selectRecent, save, reset };
 }

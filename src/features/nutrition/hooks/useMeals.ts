@@ -12,10 +12,11 @@ interface MealsState {
   status: MealsStatus;
   load: (userId: string, date: string) => Promise<void>;
   addMeal: (meal: Meal) => void;
+  removeMeal: (id: string) => Promise<void>;
   reset: () => void;
 }
 
-export const useMealsStore = create<MealsState>((set) => ({
+export const useMealsStore = create<MealsState>((set, get) => ({
   meals: [],
   date: null,
   status: 'idle',
@@ -28,6 +29,16 @@ export const useMealsStore = create<MealsState>((set) => ({
     }
   },
   addMeal: (meal: Meal) => set((state) => ({ meals: [meal, ...state.meals] })),
+  removeMeal: async (id: string) => {
+    const prev = get().meals;
+    set({ meals: prev.filter((m) => m.id !== id) });
+    try {
+      await mealService.remove(id);
+    } catch {
+      // Rollback on failure.
+      set({ meals: prev });
+    }
+  },
   reset: () => set({ meals: [], date: null, status: 'idle' }),
 }));
 

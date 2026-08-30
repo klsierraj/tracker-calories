@@ -17,7 +17,7 @@ export const mealService = {
     return data ?? [];
   },
 
-  async create(userId: string, analysis: MealAnalysis): Promise<Meal> {
+  async create(userId: string, analysis: MealAnalysis, mealType: Meal['meal_type']): Promise<Meal> {
     const { data, error } = await supabase
       .from('meals')
       .insert({
@@ -27,10 +27,16 @@ export const mealService = {
         carbs: analysis.carbs,
         fat: analysis.fat,
         items: analysis.items,
+        meal_type: mealType,
       })
       .select()
       .single();
     if (error) throw error;
     return data;
+  },
+
+  async remove(id: string): Promise<void> {
+    const { error } = await supabase.from('meals').delete().eq('id', id);
+    if (error) throw error;
   },
 };

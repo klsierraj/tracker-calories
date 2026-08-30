@@ -9,13 +9,15 @@ import Button from '@mui/material/Button';
 import { AppButton } from '@/shared/components';
 import { useFoodSearch } from '../hooks/useFoodSearch';
 import type { SearchFood } from '../services/food.service';
+import type { Meal } from '@/shared/types/database.types';
 
 interface MealSearchTabProps {
+  mealType: Meal['meal_type'];
   onSaved: () => void;
 }
 
-export function MealSearchTab({ onSaved }: MealSearchTabProps) {
-  const search = useFoodSearch(onSaved);
+export function MealSearchTab({ mealType, onSaved }: MealSearchTabProps) {
+  const search = useFoodSearch(mealType, onSaved);
 
   if (search.selected) {
     return (

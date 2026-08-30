@@ -33,8 +33,9 @@ Deno.serve(async (req) => {
 
   let image: string | undefined;
   let mimeType: string | undefined;
+  let context: string | undefined;
   try {
-    ({ image, mimeType } = await req.json());
+    ({ image, mimeType, context } = await req.json());
   } catch {
     return jsonResponse({ error: 'Invalid request body' }, 400);
   }
@@ -43,6 +44,10 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: 'Missing image' }, 400);
   }
 
+  const prompt = context?.trim()
+    ? `${PROMPT}\n\nAdditional context from the user: "${context.trim()}"`
+    : PROMPT;
+
   const geminiResponse = await fetch(`${GEMINI_URL}?key=${apiKey}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -50,12 +55,13 @@ Deno.serve(async (req) => {
       contents: [
         {
           parts: [
-            { text: PROMPT },
+            { text: prompt },
             { inline_data: { mime_type: mimeType ?? 'image/jpeg', data: image } },
           ],
         },
       ],
       generationConfig: {
+        temperature: 0,
         responseMimeType: 'application/json',
         responseSchema: RESPONSE_SCHEMA,
       },

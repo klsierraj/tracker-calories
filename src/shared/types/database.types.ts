@@ -114,6 +114,7 @@ export interface Database {
           actual_protein: number | null;
           actual_carbs: number | null;
           actual_fat: number | null;
+          meal_type: 'breakfast' | 'lunch' | 'dinner' | 'snack';
           created_at: string;
         };
         Insert: {
@@ -130,6 +131,7 @@ export interface Database {
           actual_protein?: number | null;
           actual_carbs?: number | null;
           actual_fat?: number | null;
+          meal_type?: 'breakfast' | 'lunch' | 'dinner' | 'snack';
           created_at?: string;
         };
         Update: {
@@ -146,6 +148,7 @@ export interface Database {
           actual_protein?: number | null;
           actual_carbs?: number | null;
           actual_fat?: number | null;
+          meal_type?: 'breakfast' | 'lunch' | 'dinner' | 'snack';
         };
         Relationships: [];
       };
@@ -289,6 +292,38 @@ export interface Database {
           created_at?: string;
         };
         Relationships: [];
+      };
+      weight_logs: {
+        Row: {
+          id: string;
+          user_id: string;
+          weight: number;
+          date: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          weight: number;
+          date?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          weight?: number;
+          date?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'weight_logs_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          }
+        ];
       };
     };
     Views: Record<string, never>;

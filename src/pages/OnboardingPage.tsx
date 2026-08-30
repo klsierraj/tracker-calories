@@ -25,8 +25,6 @@ export function OnboardingPage() {
     );
   }
 
-  // Onboarded AND has all metrics → never show the wizard again.
-  // (An onboarded user missing newer fields can still complete them here.)
   if (profile?.onboarded && hasCompleteMetrics(profileToFitnessInput(profile))) {
     return <Navigate to="/" replace />;
   }

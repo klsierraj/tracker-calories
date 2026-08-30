@@ -1,11 +1,30 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { AuthGuard, LoginPage, useAuthListener, useAuthStore } from '@/features/auth';
+import Box from '@mui/material/Box';
+import CircularProgress from '@mui/material/CircularProgress';
+import { AuthGuard, useAuthListener, useAuthStore } from '@/features/auth';
 import { OnboardingGate, useProfileStore } from '@/features/onboarding';
 import { useMealsStore } from '@/features/nutrition';
 import { useActivityStore } from '@/features/activity';
-import { HomePage } from '@/pages/HomePage';
-import { OnboardingPage } from '@/pages/OnboardingPage';
+
+const LoginPage = lazy(() =>
+  import('@/features/auth/components/LoginPage').then((m) => ({ default: m.LoginPage })),
+);
+const HomePage = lazy(() => import('@/pages/HomePage').then((m) => ({ default: m.HomePage })));
+const OnboardingPage = lazy(() =>
+  import('@/pages/OnboardingPage').then((m) => ({ default: m.OnboardingPage })),
+);
+const ProfilePage = lazy(() =>
+  import('@/pages/ProfilePage').then((m) => ({ default: m.ProfilePage })),
+);
+
+function PageLoader() {
+  return (
+    <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100dvh' }}>
+      <CircularProgress aria-label="Loading" />
+    </Box>
+  );
+}
 
 function LoginRoute() {
   // If already authenticated, keep users out of the login screen.
@@ -31,28 +50,38 @@ function App() {
   }, [userId, resetProfile, resetMeals, resetActivity]);
 
   return (
-    <Routes>
-      <Route path="/login" element={<LoginRoute />} />
-      <Route
-        path="/onboarding"
-        element={
-          <AuthGuard>
-            <OnboardingPage />
-          </AuthGuard>
-        }
-      />
-      <Route
-        path="/"
-        element={
-          <AuthGuard>
-            <OnboardingGate>
-              <HomePage />
-            </OnboardingGate>
-          </AuthGuard>
-        }
-      />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <Suspense fallback={<PageLoader />}>
+      <Routes>
+        <Route path="/login" element={<LoginRoute />} />
+        <Route
+          path="/onboarding"
+          element={
+            <AuthGuard>
+              <OnboardingPage />
+            </AuthGuard>
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <AuthGuard>
+              <ProfilePage />
+            </AuthGuard>
+          }
+        />
+        <Route
+          path="/"
+          element={
+            <AuthGuard>
+              <OnboardingGate>
+                <HomePage />
+              </OnboardingGate>
+            </AuthGuard>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   );
 }
 

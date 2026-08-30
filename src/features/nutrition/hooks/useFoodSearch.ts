@@ -4,11 +4,11 @@ import { foodService, macrosForGrams, foodToSearchFood, type SearchFood } from '
 import { measuresFor, type Measure } from '../domain/portions';
 import { mealService } from '../services/meal.service';
 import { useMealsStore } from './useMeals';
-import type { Food } from '@/shared/types/database.types';
+import type { Food, Meal } from '@/shared/types/database.types';
 
 type SearchStatus = 'idle' | 'searching' | 'error';
 
-export function useFoodSearch(onSaved: () => void) {
+export function useFoodSearch(mealType: Meal['meal_type'], onSaved: () => void) {
   const userId = useAuthStore((s) => s.user?.id);
   const addMeal = useMealsStore((s) => s.addMeal);
 
@@ -70,7 +70,7 @@ export function useFoodSearch(onSaved: () => void) {
     setError(null);
     try {
       const computed = macrosForGrams(selected.per100, grams);
-      const meal = await mealService.create(userId, { ...computed, items: [selected.name] });
+      const meal = await mealService.create(userId, { ...computed, items: [selected.name] }, mealType);
       addMeal(meal);
       void foodService.cache(userId, selected).catch(() => undefined);
       onSaved();

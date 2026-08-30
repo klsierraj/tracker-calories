@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { Food } from '@/shared/types/database.types';
+import type { MealAnalysis } from '../domain/meal.schema';
 
 export interface FoodMacros {
   calories: number;
@@ -54,13 +55,21 @@ export const foodService = {
       }));
   },
 
-  async listRecents(userId: string): Promise<Food[]> {
-    const { data, error } = await supabase
+  async listRecents(userId: string, source?: string): Promise<Food[]> {
+    let query = supabase
       .from('foods')
       .select('*')
       .eq('user_id', userId)
       .order('last_used', { ascending: false })
       .limit(15);
+      
+    if (source) {
+      query = query.eq('source', source);
+    } else {
+      query = query.neq('source', 'ai_vision'); // Default backward compatibility
+    }
+
+    const { data, error } = await query;
     if (error) throw error;
     return data ?? [];
   },
@@ -82,6 +91,55 @@ export const foodService = {
       },
       { onConflict: 'user_id,external_id,serving_desc' },
     );
+  },
+
+  async cacheAI(userId: string, analysis: MealAnalysis): Promise<void> {
+    const title = analysis.items.join(', ').substring(0, 50);
+    const externalId = analysis.items.join('-').toLowerCase().replace(/[^a-z0-9-]/g, '').substring(0, 100);
+
+    await supabase.from('foods').upsert(
+      {
+        user_id: userId,
+        external_id: `ai_${externalId}`,
+        source: 'ai_vision',
+        name: title || 'AI Scanned Meal',
+        brand: null,
+        serving_desc: '1 plate',
+        calories: analysis.calories,
+        protein: analysis.protein,
+        carbs: analysis.carbs,
+        fat: analysis.fat,
+        last_used: new Date().toISOString(),
+      },
+      { onConflict: 'user_id,external_id,serving_desc' },
+    );
+  },
+
+  async lookupBarcode(barcode: string): Promise<SearchFood | null> {
+    const res = await fetch(
+      `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode)}.json`,
+      { headers: { 'User-Agent': 'FitMe/1.0 (fitme fitness app)' } },
+    );
+    if (!res.ok) return null;
+
+    const json = await res.json();
+    if (json.status !== 1 || !json.product) return null;
+
+    const p = json.product as OffProduct;
+    if (!p.product_name || !p.nutriments?.['energy-kcal_100g']) return null;
+
+    return {
+      externalId: String(p.code ?? barcode),
+      name: p.product_name,
+      brand: brandLabel(p.brands),
+      serving: p.serving_quantity != null ? Number(p.serving_quantity) || null : null,
+      per100: {
+        calories: num(p.nutriments!['energy-kcal_100g']),
+        protein: num(p.nutriments!['proteins_100g']),
+        carbs: num(p.nutriments!['carbohydrates_100g']),
+        fat: num(p.nutriments!['fat_100g']),
+      },
+    };
   },
 };
 
